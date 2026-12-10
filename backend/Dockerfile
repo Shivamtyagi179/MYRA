@@ -1,0 +1,7 @@
+FROM python:3.12-slim
+WORKDIR /srv/myra
+COPY server.py .
+ENV MYRA_HOST=0.0.0.0 MYRA_PORT=8080 PYTHONUNBUFFERED=1
+EXPOSE 8080
+USER 65532:65532
+CMD ["python", "server.py"]

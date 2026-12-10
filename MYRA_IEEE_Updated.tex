@@ -1,0 +1,227 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+
+\begin{document}
+
+\title{MYRA: A Secure, Permission-Aware Intelligent Assistant for Android}
+
+\author{\IEEEauthorblockN{Shivam Tyagi, Vardan Sharma, Vidhi, and Ritvi}
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering}\\
+\textit{RD Engineering College}\\ Uttar Pradesh, India}}
+
+\maketitle
+
+\begin{abstract}
+MYRA is a secure and extensible Android artificial-intelligence assistant that combines natural-language interaction with explicitly controlled mobile capabilities. Its architecture keeps the large-language-model (LLM) provider credential on a backend service, protects authenticated sessions with Android Keystore-backed AES-GCM encryption, and routes device actions through an allowlisted policy and permission layer. The current prototype supports text interaction, permission-aware voice interaction, optional local wake-word activation, text-to-speech, selected device tools, reminders, notification review, a stateful companion interface, and location-based weather intelligence. Functional and physical-device validation covered registration, login, session persistence and revocation, authenticated AI requests, safety checks, weather retrieval, and selected device flows. The paper distinguishes verified functionality from partial and future capabilities. Results show that an Android assistant can extend beyond chat while retaining explicit authorization, privacy, and security boundaries.
+\end{abstract}
+
+\begin{IEEEkeywords}
+mobile AI assistant, Android security, LLM orchestration, permission-aware tools, voice interaction, Android Keystore
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Large language models have enabled mobile applications to offer natural-language interaction, reasoning, and task support. A useful mobile assistant, however, must also manage authentication, external services, device permissions, persistence, and a comprehensible user interface. These requirements create security and reliability concerns that do not arise in a stand-alone chat interface.
+
+MYRA is an Android assistant designed around explicit trust boundaries. The mobile client presents the interface and requests permissions; a backend mediates authentication and LLM access; and an orchestration layer permits only registered tools after policy and permission checks. This design prevents the LLM-provider secret from being embedded in the Android application and avoids unrestricted model-driven device access.
+
+The contributions are: (i) a backend-mediated, permission-aware architecture for an Android assistant; (ii) a controlled orchestration path for natural-language and device-tool requests; and (iii) a validated prototype that documents implemented, partial, and future features.
+
+\section{Related Work}
+
+LLM application ecosystems require security controls for authentication and user-data protection \cite{yan2024chatgpt}. Mobile LLM agents further expand the attack surface because language reasoning can be connected to graphical interfaces and system execution \cite{wu2025mobileagents}. MYRA responds by treating a tool call as a controlled capability, not an implicit permission granted to the model.
+
+Android provides platform facilities for key protection and permissions \cite{androidkeystore}. The implementation uses those facilities for session protection and requires the relevant Android permission before a location, microphone, camera/torch, or notification-related capability is used.
+
+\section{Research Objectives}
+
+The study is limited to two objectives:
+
+\begin{enumerate}
+    \item Design and implement a secure Android assistant architecture that isolates provider credentials, authenticates users, and controls access to device capabilities.
+    \item Validate the implemented assistant features and document their reliability, permission requirements, and current limitations on a physical Android device.
+\end{enumerate}
+
+The work does not claim production-scale deployment, formal security certification, a statistical user study, or a benchmark of model intelligence.
+
+\section{MYRA Architecture}
+
+MYRA consists of an Android client, an authenticated backend, an external LLM provider, and a controlled tool layer. The Android client is responsible for user interaction, permission requests, local encrypted-session access, and presentation. The backend validates authenticated requests and communicates with the configured LLM provider. The tool layer contains only allowlisted device and information capabilities.
+
+\begin{table}[htbp]
+\caption{Architectural Components}
+\centering
+\footnotesize
+\begin{tabular}{p{0.27\columnwidth}p{0.62\columnwidth}}
+\toprule
+\textbf{Component} & \textbf{Responsibility}\\
+\midrule
+Android client & Interface, permission prompts, local session use, result presentation\\
+Backend & Authentication, validation, session control, LLM gateway\\
+LLM provider & Natural-language planning and response generation\\
+Policy and tool layer & Allowlist, risk checks, permission checks, controlled execution\\
+Secure storage & Android Keystore-backed AES-GCM session protection\\
+\bottomrule
+\end{tabular}
+\label{tab:architecture}
+\end{table}
+
+\subsection{End-to-End Workflow}
+
+Figure~\ref{fig:workflow} shows the assistant workflow. A request is first classified as conversational or tool-oriented. Tool requests are checked against the registered allowlist, risk policy, and Android permission state. Higher-risk or model-requested actions require explicit confirmation. The response or verified tool result is then shown to the user.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[node distance=4mm and 5mm, >=Latex, every node/.style={font=\scriptsize, align=center}, box/.style={draw, rounded corners, minimum width=19mm, minimum height=8mm, fill=blue!7}, decision/.style={draw, diamond, aspect=1.8, inner sep=1.2pt, fill=orange!12}]
+\node[box] (user) {User request};
+\node[box, right=of user] (android) {Android client\\authentication};
+\node[box, right=of android] (backend) {Backend\\validation};
+\node[decision, below=of backend] (tool) {Tool\\request?};
+\node[box, right=of backend] (llm) {LLM provider};
+\node[box, below=of tool] (policy) {Allowlist, policy,\\permission, confirmation};
+\node[box, left=of policy] (result) {Verified response\\or tool result};
+\draw[->] (user) -- (android);
+\draw[->] (android) -- (backend);
+\draw[->] (backend) -- (llm);
+\draw[->] (llm) |- (tool);
+\draw[->] (tool) -- node[right]{yes} (policy);
+\draw[->] (tool.west) -| node[pos=.25, above]{no} (result.north);
+\draw[->] (policy) -- (result);
+\draw[->] (result) -- (android);
+\end{tikzpicture}}
+\caption{MYRA request-processing workflow. Device actions are never executed directly from an unverified model response.}
+\label{fig:workflow}
+\end{figure}
+
+\section{Security and AI Orchestration}
+
+The Android client does not contain the Groq provider credential. Instead, the request path is
+\begin{equation}
+\text{Android} \rightarrow \text{Authenticated Backend} \rightarrow \text{LLM Provider}.
+\end{equation}
+The backend validates the request, manages the provider configuration, sanitizes errors, and returns a response to the client. This separation supports credential isolation and permits a provider change without distributing a new secret in every application package.
+
+Authenticated session data are encrypted using Android Keystore-backed AES-GCM. Conceptually,
+\begin{equation}
+C = \mathrm{AES\text{-}GCM}_{K}(S),
+\end{equation}
+where $S$ is session data, $K$ is a Keystore-protected key, and $C$ is the protected ciphertext. The implementation also applies request validation, response-size limits, no-store handling for sensitive responses, and APK secret scanning.
+
+The orchestrator routes a request through a plan parser, policy engine, registered-tool lookup, permission checker, and executor. Unknown tools are denied. A tool that requires a runtime permission cannot execute until Android has granted that permission; a confirmation-required operation remains blocked until the user explicitly approves its bound operation identifier.
+
+\section{Implemented Features}
+
+The prototype has evolved beyond the original text-and-weather scope. Table~\ref{tab:features} is a comprehension chart that summarizes the current feature set and prevents partial capabilities from being represented as fully deployed functionality.
+
+\begin{table*}[htbp]
+\caption{MYRA Feature Comprehension Chart}
+\centering
+\small
+\begin{tabular}{p{0.26\textwidth}p{0.16\textwidth}p{0.51\textwidth}}
+\toprule
+\textbf{Capability} & \textbf{Status} & \textbf{Implemented scope and boundary}\\
+\midrule
+Text assistant and authenticated backend & Validated & Authenticated request path with server-side LLM configuration and assistant-response presentation.\\
+Voice input and text-to-speech & Partial & SpeechRecognizer states, microphone permission, cancellation/error states, and text-to-speech response path are implemented; device recognition/audio-output evaluation remains limited.\\
+Optional Hey MYRA wake word & Partial & User-enabled on-device wake-word service uses a visible foreground disclosure, microphone permission, Android Assistant role, and client-provisioned keyword credential. It is not silent or unrestricted background listening.\\
+Safe device tools & Partial & Allowlisted battery, storage, volume, clipboard, browser, dialer, email, maps, file picker, camera launch, application launch, timer, alarm handoff, and reversible torch flows are available. Direct calling or SMS sending is not performed.\\
+Location and environment intelligence & Partial & Location permission gates last-known location and Open-Meteo current conditions. Output is modeled weather data, not satellite imagery, telemetry, or emergency-alert assurance.\\
+Reminders and notifications & Partial & AlarmManager reminders and privacy-minimal notification-access review are implemented. Recurring missions and notification actions are outside the current scope.\\
+Companion interface and persistence & Partial & A procedural OpenGL companion displays idle, listening, thinking, speaking, and error states. Bounded local history persists; an encrypted database and fully rigged character remain future work.\\
+\bottomrule
+\end{tabular}
+\label{tab:features}
+\end{table*}
+
+\subsection{Voice and Companion Interaction}
+
+MYRA provides an explicit voice control that requests microphone permission before creating a speech-recognition session. The interface communicates listening, processing, speaking, timeout, cancellation, and error states. Text-to-speech is available for assistant responses. An optional ``Hey MYRA'' wake-word path can be enabled only after the user satisfies its role, permission, foreground-disclosure, and credential requirements. The visual companion changes state to reflect idle, listening, thinking, speaking, or error conditions; it is a procedural interface element rather than a claim of a complete animated 3-D human avatar.
+
+\subsection{Controlled Device Tools}
+
+MYRA exposes a limited set of Android-integrated tools through the policy layer. Examples include battery and storage summaries, media-volume inspection, browser search, clipboard use, camera launch, maps, dialer and email intents, file picking, application launch, timer and alarm handoff, and a reversible flashlight action. The architecture intentionally avoids presenting a generic model as having unrestricted access to calls, messages, files, or continuous location.
+
+\subsection{Reminders, Notification Review, and History}
+
+Native AlarmManager scheduling supports reminder lifecycle states such as start, pause, resume, cancel, and completion. Notification-listener access is separate and user-controlled; the current implementation stores a bounded, privacy-minimal review summary rather than taking notification actions. The application also retains bounded conversation, response, and mission-event history in app-private storage.
+
+\section{Location-Based Environment Intelligence}
+
+The earlier flow description is corrected in Figure~\ref{fig:environment}. Location permission applies to the Android client, not to the weather API. Once permission is granted, MYRA obtains a recent device location, sends latitude and longitude to the Open-Meteo endpoint, defensively parses the response, applies bounded environmental rules, and presents the result.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[node distance=3mm, >=Latex, every node/.style={font=\scriptsize, align=center}, box/.style={draw, rounded corners, minimum width=20mm, minimum height=8mm, fill=green!8}]
+\node[box] (permission) {Location permission};
+\node[box, right=of permission] (location) {Recent device\\location};
+\node[box, right=of location] (api) {Open-Meteo\\Weather API};
+\node[box, right=of api] (parser) {Defensive JSON\\parser};
+\node[box, right=of parser] (ui) {Environment\\intelligence UI};
+\draw[->] (permission) -- (location);
+\draw[->] (location) -- (api);
+\draw[->] (api) -- (parser);
+\draw[->] (parser) -- (ui);
+\end{tikzpicture}}
+\caption{Corrected environment-intelligence flow. Permission gates local location access; Open-Meteo supplies weather data.}
+\label{fig:environment}
+\end{figure}
+
+The module displays current temperature, wind speed, source, update state, freshness information, and network/location errors. It can generate threshold-based environmental indicators, but it does not claim direct satellite tracking, live satellite imagery, or official emergency alerts. A previous JSON parsing issue caused by strict whitespace assumptions was corrected by accepting whitespace and handling missing or null values defensively.
+
+\section{Experimental Methodology and Results}
+
+Evaluation focused on functional correctness and physical-device behavior rather than a benchmark of LLM quality. The tested implementation included Android build and unit-test checks, lint and APK secret checks, backend integration tests, authentication flows, and physical-device validation on a realme 11x 5G.
+
+\begin{table}[htbp]
+\caption{Principal Functional Validation}
+\centering
+\footnotesize
+\begin{tabular}{p{0.69\columnwidth}c}
+\toprule
+\textbf{Test scenario} & \textbf{Result}\\
+\midrule
+Application launch and authenticated dashboard & PASS\\
+Account registration, valid login, and logout & PASS\\
+Session persistence and session revocation & PASS\\
+Invalid credentials, duplicates, and empty-field validation & PASS\\
+Authenticated AI request and provider-key isolation from APK & PASS\\
+Policy confirmation, unknown-tool denial, and permission enforcement & PASS (domain)\\
+Weather/environment retrieval and error-state handling & PASS\\
+Voice recognition and text-to-speech device outcome & PARTIAL\\
+Wake-word activation and external credential provisioning & PARTIAL\\
+\bottomrule
+\end{tabular}
+\label{tab:tests}
+\end{table}
+
+The results validate the central architectural claim: the Android client, authentication boundary, LLM gateway, secure-session mechanism, and controlled tool model can operate together. The implementation also exposed two useful reliability lessons. Android Keystore key generation must be initialized with the required Android-specific parameter specification, and external API parsing must tolerate legitimate formatting variations and absent values.
+
+\section{Limitations and Future Scope}
+
+The prototype is not a completed production service. It lacks production deployment operations, independent penetration testing, formal threat modeling, large-scale user evaluation, encrypted database persistence, and comprehensive performance measurement. Voice recognition and audio output depend on the device and installed speech services; wake-word activation depends on user configuration and a supported local keyword model. Future work will prioritize production hardening, quantitative usability and latency evaluation, broader but still permission-bound tool coverage, and privacy-preserving multimodal interaction.
+
+\section{Conclusion}
+
+MYRA demonstrates an Android assistant architecture in which AI capability is extensible but bounded. A backend-mediated LLM path keeps provider credentials outside the client, Android Keystore-backed encryption protects sessions, and policy, confirmation, and permission checks control access to device tools. The updated prototype adds voice and wake-word foundations, safe Android utilities, reminders, notification review, companion states, and a corrected location-to-weather intelligence path. The main result is not unrestricted automation: it is a practical foundation for useful mobile assistance within explicit security, authorization, and privacy boundaries.
+
+\section*{Acknowledgment}
+The authors acknowledge the open-source Android ecosystem, external AI infrastructure, and public documentation that supported the MYRA prototype.
+
+\begin{thebibliography}{00}
+\bibitem{yan2024chatgpt} C. Yan, R. Ren, M. H. Meng, L. Wan, T. Y. Ooi, and G. Bai, ``Exploring ChatGPT App Ecosystem: Distribution, Deployment and Security,'' in \textit{Proc. 39th IEEE/ACM Int. Conf. Automated Software Engineering}, 2024, pp. 1370--1382, doi: 10.1145/3691620.3695510.
+\bibitem{wu2025mobileagents} L. Wu, C. Wang, T. Liu, Y. Zhao, and H. Wang, ``From Assistants to Adversaries: Exploring the Security Risks of Mobile LLM Agents,'' \textit{arXiv preprint arXiv:2505.12981}, 2025, doi: 10.48550/arXiv.2505.12981.
+\bibitem{androidkeystore} Google, ``Android Keystore System,'' \textit{Android Developers}, 2026.
+\bibitem{openmeteo} Open-Meteo, ``Open-Source Weather API,'' \textit{Open-Meteo Documentation}, 2026.
+\end{thebibliography}
+
+\end{document}

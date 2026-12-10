@@ -1,0 +1,50 @@
+.gradle/
+**/build/
+local.properties
+local-*.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+*.jks
+*.keystore
+.env
+.env.*
+.env-*.local
+!.env.example
+
+# Local application and backend state
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.log
+.dashboard-validation-account.txt
+__pycache__/
+*.py[cod]
+**/bin/
+
+# Build/test output and generated packages
+**/$buildDir/
+**/$out/
+*.apk
+*.aab
+output/
+tmp/
+
+# Local tooling and machine-specific caches
+.android/
+.gradle-cache*/
+.gradle-home*/
+.kotlin/
+.local-maven/
+.myra-build*/
+.toolchain/
+
+# Large local avatar-production workspace is not part of the Android source release
+character-prototypes/
+
+# Local duplicate/back-up files from earlier development passes
+*-ShivamTyagi179*
+

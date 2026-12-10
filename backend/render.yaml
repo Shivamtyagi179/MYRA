@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: myra-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /health
+    numInstances: 1
+    disk:
+      name: myra-data
+      mountPath: /var/lib/myra
+      sizeGB: 1
+    envVars:
+      - key: MYRA_DB
+        value: /var/lib/myra/myra.sqlite3
+      - key: MYRA_SESSION_SECRET
+        generateValue: true
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-20b
+      - key: GROQ_API_URL
+        value: https://api.groq.com/openai/v1/chat/completions

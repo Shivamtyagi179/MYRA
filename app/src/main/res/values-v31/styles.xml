@@ -1,0 +1,12 @@
+<resources>
+    <style name="Theme.Myra" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#66E8C5</item>
+        <item name="android:windowSplashScreenBackground">#0C0F18</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/myra_icon_foreground</item>
+        <item name="android:windowSplashScreenAnimationDuration">350</item>
+        <item name="android:navigationBarColor">#0C0F18</item>
+        <item name="android:statusBarColor">#0C0F18</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
