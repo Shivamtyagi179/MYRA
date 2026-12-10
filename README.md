@@ -138,10 +138,7 @@ Validation evidence and feature boundaries are documented in [DEVICE_VALIDATION.
 
 ## Contributors
 
-- Shivam Tyagi
-- Vardan Sharma
-- Vidhi
-- Ritvi
+- Shivam Tyagi 
 
 ## License
 
